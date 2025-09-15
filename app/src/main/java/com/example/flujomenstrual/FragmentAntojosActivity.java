@@ -8,19 +8,14 @@ import android.widget.Button;
 import android.widget.EditText;
 import android.widget.TextView;
 
-import androidx.activity.EdgeToEdge;
 import androidx.annotation.NonNull;
-import androidx.appcompat.app.AppCompatActivity;
-import androidx.core.graphics.Insets;
-import androidx.core.view.ViewCompat;
-import androidx.core.view.WindowInsetsCompat;
 import androidx.fragment.app.Fragment;
 
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.concurrent.Callable;
-import java.util.concurrent.ExecutionException;
+import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 
@@ -44,15 +39,35 @@ public class FragmentAntojosActivity extends Fragment {
         // Botón para agregar antojo
         btnAgregarAntojo.setOnClickListener(view -> {
             String nuevo = etNuevoAntojo.getText().toString().trim();
-            if(!nuevo.isEmpty()){
+            if (!nuevo.isEmpty()) {
                 listaAntojos.add(nuevo);
                 etNuevoAntojo.setText("");
             }
         });
 
-        // Botón para mostrar antojos
+        // Botón para mostrar antojos usando Executor + Callable + Future
         btnCargarAntojos.setOnClickListener(view -> {
-            tvAntojos.setText("Antojos: " + listaAntojos);
+            ExecutorService executor = Executors.newSingleThreadExecutor();
+
+            Callable<String> tarea = () -> {
+                Thread.sleep(1000); // simula carga desde BD o red
+                return "Antojos: " + listaAntojos;
+            };
+
+            Future<String> futuro = executor.submit(tarea);
+
+            executor.execute(() -> {
+                try {
+                    String resultado = futuro.get(); // espera a que termine Callable
+                    if (getActivity() != null) {
+                        getActivity().runOnUiThread(() -> tvAntojos.setText(resultado));
+                    }
+                } catch (Exception e) {
+                    e.printStackTrace();
+                } finally {
+                    executor.shutdown();
+                }
+            });
         });
 
         return v;

@@ -3,6 +3,7 @@ package com.example.flujomenstrual;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.HandlerThread;
+import android.os.Looper;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -36,9 +37,11 @@ public class FragmentCarinososActivity extends Fragment {
 
         responseCard.setVisibility(View.GONE);
 
+        // Creamos un HandlerThread con su propio Looper
         handlerThread = new HandlerThread("PedidosThread");
         handlerThread.start();
-        workerHandler = new Handler(handlerThread.getLooper());
+        Looper looper = handlerThread.getLooper();
+        workerHandler = new Handler(looper);
 
         btnPedir.setOnClickListener(view -> {
             String pedido = etCarinoso.getText().toString().trim();
@@ -51,9 +54,14 @@ public class FragmentCarinososActivity extends Fragment {
             responseCard.setVisibility(View.VISIBLE);
             tvEstado.setText("Procesando tu pedido...");
 
+            // Mandamos tarea al HandlerThread
             workerHandler.post(() -> {
-                try { Thread.sleep(2000); } catch (InterruptedException e) {}
-                if(getActivity() != null) {
+                try {
+                    Thread.sleep(2000); // simulamos tiempo de preparación
+                } catch (InterruptedException e) {
+                    e.printStackTrace();
+                }
+                if (getActivity() != null) {
                     getActivity().runOnUiThread(() ->
                             tvEstado.setText("Tu cariñoso '" + pedido + "' llegará pronto 🚴‍♀️")
                     );
